@@ -1,187 +1,67 @@
-# MCP TypeScript SDK ![NPM Version](https://img.shields.io/npm/v/%40modelcontextprotocol%2Fsdk) ![MIT licensed](https://img.shields.io/npm/l/%40modelcontextprotocol%2Fsdk)
+# AI Context Bridge (TypeScript SDK) 🛠️
 
-## Table of Contents
+A high-performance, enterprise-grade TypeScript SDK implementing the **Model Context Protocol (MCP)**. This project provides a standardized framework for modern applications to deliver context to Large Language Models (LLMs) efficiently, separating data fetching from AI interaction.
 
-- [Overview](#overview)
-- [Installation](#installation)
-- [Quickstart](#quick-start)
-- [What is MCP?](#what-is-mcp)
-- [Core Concepts](#core-concepts)
-  - [Server](#server)
-  - [Resources](#resources)
-  - [Tools](#tools)
-  - [Prompts](#prompts)
-  - [Completions](#completions)
-  - [Sampling](#sampling)
-- [Running Your Server](#running-your-server)
-  - [stdio](#stdio)
-  - [Streamable HTTP](#streamable-http)
-  - [Testing and Debugging](#testing-and-debugging)
-- [Examples](#examples)
-  - [Echo Server](#echo-server)
-  - [SQLite Explorer](#sqlite-explorer)
-- [Advanced Usage](#advanced-usage)
-  - [Dynamic Servers](#dynamic-servers)
-  - [Low-Level Server](#low-level-server)
-  - [Writing MCP Clients](#writing-mcp-clients)
-  - [Proxy Authorization Requests Upstream](#proxy-authorization-requests-upstream)
-  - [Backwards Compatibility](#backwards-compatibility)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [License](#license)
+---
 
-## Overview
+<div align="center">
+  <img src="https://img.shields.io/badge/-TypeScript-black?style=for-the-badge&logo=typescript&color=3178C6" alt="typescript" />
+  <img src="https://img.shields.io/badge/-Node.js-black?style=for-the-badge&logo=node.js&color=339933" alt="node.js" />
+  <img src="https://img.shields.io/badge/-AI_Infrastructure-black?style=for-the-badge&logo=openai&color=412991" alt="ai" />
+  <img src="https://img.shields.io/badge/-Zod-black?style=for-the-badge&logo=zod&color=3E67B1" alt="zod" />
+</div>
 
-The Model Context Protocol allows applications to provide context for LLMs in a standardized way, separating the concerns of providing context from the actual LLM interaction. This TypeScript SDK implements the full MCP specification, making it easy to:
+---
 
-- Build MCP clients that can connect to any MCP server
-- Create MCP servers that expose resources, prompts and tools
-- Use standard transports like stdio and Streamable HTTP
-- Handle all MCP protocol messages and lifecycle events
+## 📖 Overview
 
-## Installation
+The **AI Context Bridge** is designed to build scalable AI infrastructures. It allows for the creation of MCP Servers and Clients that can run on **Node.js v18+**, enabling a secure and standardized way to expose tools, resources, and prompts to any LLM-powered application.
 
-```bash
-npm install @modelcontextprotocol/sdk
-```
+This SDK is the core engine for connecting enterprise data sources to AI models without compromising security or architectural integrity.
 
-> ⚠️ MCP requires Node.js v18.x or higher to work fine.
+## ✨ Core Features
 
-## Quick Start
+* **Standardized MCP Implementation**: Fully compliant with the latest Model Context Protocol specifications.
+* **Type-Safe Development**: Leverages **Zod** for runtime schema validation and complete TypeScript intellisense.
+* **Dual-Core Architecture**: Includes dedicated libraries for building both **MCP Servers** and **MCP Clients**.
+* **Flexible Transports**: Supports **stdio** and **Streamable HTTP** for diverse deployment environments.
+* **Resource & Tool Management**: Comprehensive system for managing dynamic AI tools and context-aware resources.
 
-Let's create a simple MCP server that exposes a calculator tool and some data:
+## ⚙️ Technical Concepts
+
+* **Server Engine**: Handles connection lifecycle, protocol compliance, and message routing.
+* **Resources**: GET-style endpoints for loading information into the LLM's context.
+* **Tools**: Executable functions that allow LLMs to perform computation or trigger side effects.
+* **Prompts**: Reusable interaction templates for consistent AI responses.
+
+## 🚀 Getting Started
+
+Create a professional MCP server in seconds:
 
 ```typescript
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { McpServer } from "@othmane456/sdk/server";
+import { StdioServerTransport } from "@othmane456/sdk/server/stdio";
 import { z } from "zod";
 
-// Create an MCP server
 const server = new McpServer({
-  name: "demo-server",
+  name: "Othmane-AI-Bridge",
   version: "1.0.0"
 });
 
-// Add an addition tool
-server.registerTool("add",
+// Register a high-performance calculation tool
+server.registerTool("calculate_metrics",
   {
-    title: "Addition Tool",
-    description: "Add two numbers",
+    title: "Metrics Engine",
+    description: "Analyze business data metrics",
     inputSchema: { a: z.number(), b: z.number() }
   },
   async ({ a, b }) => ({
-    content: [{ type: "text", text: String(a + b) }]
+    content: [{ type: "text", text: String(a * b) }]
   })
 );
 
-// Add a dynamic greeting resource
-server.registerResource(
-  "greeting",
-  new ResourceTemplate("greeting://{name}", { list: undefined }),
-  { 
-    title: "Greeting Resource",      // Display name for UI
-    description: "Dynamic greeting generator"
-  },
-  async (uri, { name }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `Hello, ${name}!`
-    }]
-  })
-);
-
-// Start receiving messages on stdin and sending messages on stdout
 const transport = new StdioServerTransport();
 await server.connect(transport);
-```
-
-## What is MCP?
-
-The [Model Context Protocol (MCP)](https://modelcontextprotocol.io) lets you build servers that expose data and functionality to LLM applications in a secure, standardized way. Think of it like a web API, but specifically designed for LLM interactions. MCP servers can:
-
-- Expose data through **Resources** (think of these sort of like GET endpoints; they are used to load information into the LLM's context)
-- Provide functionality through **Tools** (sort of like POST endpoints; they are used to execute code or otherwise produce a side effect)
-- Define interaction patterns through **Prompts** (reusable templates for LLM interactions)
-- And more!
-
-## Core Concepts
-
-### Server
-
-The McpServer is your core interface to the MCP protocol. It handles connection management, protocol compliance, and message routing:
-
-```typescript
-const server = new McpServer({
-  name: "my-app",
-  version: "1.0.0"
-});
-```
-
-### Resources
-
-Resources are how you expose data to LLMs. They're similar to GET endpoints in a REST API - they provide data but shouldn't perform significant computation or have side effects:
-
-```typescript
-// Static resource
-server.registerResource(
-  "config",
-  "config://app",
-  {
-    title: "Application Config",
-    description: "Application configuration data",
-    mimeType: "text/plain"
-  },
-  async (uri) => ({
-    contents: [{
-      uri: uri.href,
-      text: "App configuration here"
-    }]
-  })
-);
-
-// Dynamic resource with parameters
-server.registerResource(
-  "user-profile",
-  new ResourceTemplate("users://{userId}/profile", { list: undefined }),
-  {
-    title: "User Profile",
-    description: "User profile information"
-  },
-  async (uri, { userId }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `Profile data for user ${userId}`
-    }]
-  })
-);
-
-// Resource with context-aware completion
-server.registerResource(
-  "repository",
-  new ResourceTemplate("github://repos/{owner}/{repo}", {
-    list: undefined,
-    complete: {
-      // Provide intelligent completions based on previously resolved parameters
-      repo: (value, context) => {
-        if (context?.arguments?.["owner"] === "org1") {
-          return ["project1", "project2", "project3"].filter(r => r.startsWith(value));
-        }
-        return ["default-repo"].filter(r => r.startsWith(value));
-      }
-    }
-  }),
-  {
-    title: "GitHub Repository",
-    description: "Repository information"
-  },
-  async (uri, { owner, repo }) => ({
-    contents: [{
-      uri: uri.href,
-      text: `Repository: ${owner}/${repo}`
-    }]
-  })
-);
-```
 
 ### Tools
 
