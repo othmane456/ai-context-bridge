@@ -3,7 +3,7 @@
 A high-performance, enterprise-grade TypeScript SDK implementing the **Model Context Protocol (MCP)**. This project provides a standardized framework for modern applications to deliver context to Large Language Models (LLMs) efficiently, separating data fetching from AI interaction.
 
 ---
-
+-
 <div align="center">
   <img src="https://img.shields.io/badge/-TypeScript-black?style=for-the-badge&logo=typescript&color=3178C6" alt="typescript" />
   <img src="https://img.shields.io/badge/-Node.js-black?style=for-the-badge&logo=node.js&color=339933" alt="node.js" />
